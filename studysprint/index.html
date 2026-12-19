@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudySprint — Weekly Study Planner</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230d6e52'/%3E%3Cpath d='M7 12.5l3 3 7-7' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./css/styles.css">
+  <script defer src="./js/core.js"></script>
+  <script defer src="./js/app.js"></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
+  <div class="page-shell">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+            <path d="m9 9.5 2 2 4-4" />
+          </svg>
+        </span>
+        <div>
+          <h1 class="brand-title">StudySprint</h1>
+          <p class="brand-subtitle">What should I revise next?</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="quick-log-btn" class="btn btn-primary mobile-cta">
+          Log study
+        </button>
+        <button type="button" id="load-demo-btn" class="btn btn-secondary">
+          Load demo data
+        </button>
+        <button type="button" id="clear-all-btn" class="btn btn-ghost">
+          Clear data
+        </button>
+      </div>
+    </header>
+
+    <div id="storage-warning" class="banner-warning" role="alert" hidden>
+      Browser localStorage is unavailable in this session. Changes stay active until you close this tab.
+    </div>
+
+    <main id="main-content" tabindex="-1" class="workspace">
+      <div class="top-workspace">
+      <!-- Overview & Analytics Column -->
+      <div class="overview-col">
+        <!-- Weekly Goal & Progress (F5) -->
+        <section class="card goal-card" aria-labelledby="goal-heading">
+          <div class="card-head">
+            <div>
+              <h2 id="goal-heading" class="card-title">Weekly Goal &amp; Progress</h2>
+              <p id="week-window-label" class="card-meta">Rolling 7 local days</p>
+            </div>
+            <span id="goal-percent-badge" class="percent-pill">0%</span>
+          </div>
+
+          <form id="goal-form" class="goal-form" novalidate>
+            <div class="goal-input-group">
+              <label for="goal-hours" class="field-label">Weekly goal (hours)</label>
+              <div class="goal-row">
+                <input
+                  type="text"
+                  id="goal-hours"
+                  name="goalHours"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  placeholder="e.g. 6"
+                  aria-describedby="goal-hint"
+                  aria-invalid="false"
+                  data-error="goal-error"
+                  enterkeyhint="done"
+                >
+                <button type="submit" class="btn btn-secondary">Save goal</button>
+              </div>
+              <span id="goal-hint" class="field-hint">Positive hours (decimals allowed, e.g. 4.5 or 6).</span>
+              <div id="goal-error" class="error-msg" hidden></div>
+            </div>
+          </form>
+
+          <div class="progress-block">
+            <div class="progress-track" role="progressbar" id="goal-progressbar" aria-label="Weekly goal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="progress-fill" id="goal-progress-fill"></div>
+            </div>
+            <p id="goal-progress-text" class="progress-caption">0 min logged · Set a weekly goal above</p>
+          </div>
+        </section>
+
+        <!-- Two Live Alerts (F6) -->
+        <section class="alerts-grid" aria-label="Live study alerts">
+          <article id="inactive-alert-card" class="alert-card" data-status="empty">
+            <div class="alert-head">
+              <span class="alert-icon" aria-hidden="true">!</span>
+              <h2 class="alert-label">Inactive Subject Alert</h2>
+            </div>
+            <p id="inactive-alert-headline" class="alert-headline">No sessions logged yet</p>
+            <p id="inactive-alert-detail" class="alert-detail"></p>
+            <ul id="inactive-subject-list" class="alert-tags" hidden></ul>
+          </article>
+
+          <article id="goal-alert-card" class="alert-card" data-status="empty">
+            <div class="alert-head">
+              <span class="alert-icon" aria-hidden="true">⏱</span>
+              <h2 class="alert-label">Weekly Pace Alert</h2>
+            </div>
+            <p id="goal-alert-headline" class="alert-headline">No weekly goal set</p>
+            <p id="goal-alert-detail" class="alert-detail"></p>
+          </article>
+        </section>
+
+        <!-- KPI Summary Strip (F5) -->
+        <section class="kpi-grid" aria-label="Weekly overview totals">
+          <article class="card kpi-card">
+            <h2 class="kpi-label">Weekly Study Time</h2>
+            <p id="kpi-weekly-minutes" class="kpi-value">0 min</p>
+            <p id="kpi-weekly-sub" class="kpi-sub">0h 0m across 0 sessions (last 7 days)</p>
+          </article>
+
+          <article class="card kpi-card">
+            <h2 class="kpi-label">Weakest Subject</h2>
+            <p id="kpi-weakest-subject" class="kpi-value">—</p>
+            <p id="kpi-weakest-sub" class="kpi-sub">Log a session to identify your lowest-confidence subject.</p>
+            <p class="rule-footnote">Rule: lowest recorded confidence (ties: most recent date, then A–Z).</p>
+          </article>
+        </section>
+
+        <!-- Optional Next 25 Minutes Card (enabled after F1-F6 passed) -->
+        <section id="next25-section" class="card next25-card" aria-labelledby="next25-heading" hidden>
+          <div class="card-head">
+            <div>
+              <h2 id="next25-heading" class="card-title">Next 25 minutes</h2>
+              <p class="card-meta">Explainable rule: lower recent confidence + days since last study</p>
+            </div>
+            <span class="next25-badge">Suggested</span>
+          </div>
+          <p id="next25-subject" class="next25-subject"></p>
+          <p id="next25-reason" class="next25-reason"></p>
+        </section>
+
+        <!-- Weekly Subject Bar Chart (F5) -->
+        <section class="card chart-card" aria-labelledby="chart-heading">
+          <div class="card-head">
+            <div>
+              <h2 id="chart-heading" class="card-title">Minutes by Subject</h2>
+              <p class="card-meta">Last 7 local calendar days (today + prior 6 days)</p>
+            </div>
+          </div>
+          <div id="chart-empty" class="empty-state">
+            <p>No study minutes in the last 7 days yet.</p>
+            <p class="empty-sub">Log a session or load demo data to see your weekly subject breakdown.</p>
+          </div>
+          <ul id="subject-chart-list" class="chart-list" hidden></ul>
+        </section>
+      </div>
+
+      <!-- Session Entry Form Column (F1) -->
+      <aside class="form-col" aria-labelledby="session-form-heading">
+        <section class="card form-card" id="session-form-card">
+          <h2 id="session-form-heading" class="card-title">Log Study Session</h2>
+          <p class="card-meta">Record date, subject, whole minutes, and confidence (1–5).</p>
+
+          <form id="session-form" class="session-form" novalidate>
+            <div class="field-group">
+              <div class="label-row">
+                <label for="session-date" class="field-label">Date <span aria-hidden="true">*</span></label>
+                <button type="button" id="set-today-btn" class="inline-link-btn">Set today</button>
+              </div>
+              <input
+                type="date"
+                id="session-date"
+                name="date"
+                required
+                aria-invalid="false"
+                data-error="session-date-error"
+              >
+              <div id="session-date-error" class="error-msg" hidden></div>
+            </div>
+
+            <div class="field-group">
+              <label for="session-subject" class="field-label">Subject <span aria-hidden="true">*</span></label>
+              <input
+                type="text"
+                id="session-subject"
+                name="subject"
+                list="subject-suggestions"
+                maxlength="60"
+                autocomplete="off"
+                placeholder="e.g. Maths, Science, English"
+                required
+                aria-invalid="false"
+                data-error="session-subject-error"
+                enterkeyhint="next"
+              >
+              <datalist id="subject-suggestions">
+                <option value="Maths"></option>
+                <option value="Science"></option>
+                <option value="English"></option>
+                <option value="History"></option>
+                <option value="Geography"></option>
+                <option value="Computer Science"></option>
+              </datalist>
+              <div id="session-subject-error" class="error-msg" hidden></div>
+            </div>
+
+            <div class="field-group">
+              <label for="session-minutes" class="field-label">Minutes studied <span aria-hidden="true">*</span></label>
+              <div class="quick-mins" role="group" aria-label="Quick minute presets">
+                <button type="button" class="chip-btn" data-minutes="25">25m</button>
+                <button type="button" class="chip-btn" data-minutes="45">45m</button>
+                <button type="button" class="chip-btn" data-minutes="60">60m</button>
+              </div>
+              <input
+                type="text"
+                id="session-minutes"
+                name="minutes"
+                inputmode="numeric"
+                autocomplete="off"
+                placeholder="Whole minutes, e.g. 45"
+                required
+                aria-invalid="false"
+                data-error="session-minutes-error"
+                enterkeyhint="next"
+              >
+              <div id="session-minutes-error" class="error-msg" hidden></div>
+            </div>
+
+            <fieldset class="field-group confidence-fieldset" id="session-confidence-group" data-error="session-confidence-error">
+              <legend class="field-label">Confidence (1–5) <span aria-hidden="true">*</span></legend>
+              <span id="session-conf-hint" class="field-hint">1 = Very shaky · 5 = Solid recall</span>
+              <div class="confidence-pills">
+                <input type="radio" id="session-conf-1" name="confidence" value="1" class="sr-only" aria-describedby="session-conf-hint">
+                <label for="session-conf-1" class="conf-pill">1</label>
+                <input type="radio" id="session-conf-2" name="confidence" value="2" class="sr-only" aria-describedby="session-conf-hint">
+                <label for="session-conf-2" class="conf-pill">2</label>
+                <input type="radio" id="session-conf-3" name="confidence" value="3" class="sr-only" aria-describedby="session-conf-hint">
+                <label for="session-conf-3" class="conf-pill">3</label>
+                <input type="radio" id="session-conf-4" name="confidence" value="4" class="sr-only" aria-describedby="session-conf-hint">
+                <label for="session-conf-4" class="conf-pill">4</label>
+                <input type="radio" id="session-conf-5" name="confidence" value="5" class="sr-only" aria-describedby="session-conf-hint">
+                <label for="session-conf-5" class="conf-pill">5</label>
+              </div>
+              <div id="session-confidence-error" class="error-msg" hidden></div>
+            </fieldset>
+
+            <div class="field-group">
+              <label for="session-topic" class="field-label">Topic (optional)</label>
+              <input
+                type="text"
+                id="session-topic"
+                name="topic"
+                maxlength="100"
+                autocomplete="off"
+                placeholder="e.g. Quadratic equations"
+                aria-invalid="false"
+                data-error="session-topic-error"
+                enterkeyhint="done"
+              >
+              <div id="session-topic-error" class="error-msg" hidden></div>
+            </div>
+
+            <button type="submit" id="add-session-btn" class="btn btn-primary btn-full">
+              Add study session
+            </button>
+          </form>
+        </section>
+      </aside>
+      </div>
+
+      <!-- Saved History & Filters (F2, F3, F4) -->
+      <section class="card history-section" aria-labelledby="history-heading">
+        <div class="history-top">
+          <div>
+            <h2 id="history-heading" class="card-title">Study History</h2>
+            <p id="history-count" class="card-meta">0 sessions</p>
+          </div>
+          <p class="filter-note">Filters affect only this list — weekly totals always stay complete.</p>
+        </div>
+
+        <search>
+          <form id="filter-form" class="filter-bar">
+            <div class="filter-field">
+              <label for="filter-subject" class="field-label">Subject</label>
+              <select id="filter-subject" name="subject">
+                <option value="">All subjects</option>
+              </select>
+            </div>
+
+            <div class="filter-field">
+              <label for="filter-from" class="field-label">From date</label>
+              <input type="date" id="filter-from" name="from">
+            </div>
+
+            <div class="filter-field">
+              <label for="filter-to" class="field-label">To date</label>
+              <input type="date" id="filter-to" name="to">
+            </div>
+
+            <div class="filter-actions">
+              <button type="button" id="clear-filters-btn" class="btn btn-secondary">
+                Clear filters
+              </button>
+            </div>
+          </form>
+        </search>
+
+        <div id="filter-range-warning" class="inline-warning" hidden>
+          “From date” is after “To date”. Adjust the range or click Clear filters.
+        </div>
+
+        <div id="history-empty" class="empty-state">
+          <p id="history-empty-title">No study sessions saved yet.</p>
+          <p id="history-empty-sub" class="empty-sub">Log a session using the form or load the sample demo data to explore StudySprint.</p>
+          <button type="button" id="empty-load-demo-btn" class="btn btn-secondary">
+            Load demo data
+          </button>
+        </div>
+
+        <ul id="history-list" class="history-list" hidden></ul>
+      </section>
+    </main>
+  </div>
+
+  <!-- Edit Session Modal (F3) -->
+  <dialog id="edit-dialog" aria-labelledby="edit-dialog-title">
+    <div class="dialog-panel">
+      <div class="dialog-head">
+        <h1 id="edit-dialog-title" class="dialog-title">Edit Study Session</h1>
+        <button type="button" id="edit-close-x" class="icon-close-btn" aria-label="Close edit dialog">
+          <span aria-hidden="true">✕</span>
+        </button>
+      </div>
+
+      <form id="edit-form" class="session-form" novalidate>
+        <input type="hidden" id="edit-id" name="id">
+
+        <div class="field-group">
+          <label for="edit-date" class="field-label">Date <span aria-hidden="true">*</span></label>
+          <input
+            type="date"
+            id="edit-date"
+            name="date"
+            required
+            autofocus
+            aria-invalid="false"
+            data-error="edit-date-error"
+          >
+          <div id="edit-date-error" class="error-msg" hidden></div>
+        </div>
+
+        <div class="field-group">
+          <label for="edit-subject" class="field-label">Subject <span aria-hidden="true">*</span></label>
+          <input
+            type="text"
+            id="edit-subject"
+            name="subject"
+            list="subject-suggestions"
+            maxlength="60"
+            required
+            aria-invalid="false"
+            data-error="edit-subject-error"
+          >
+          <div id="edit-subject-error" class="error-msg" hidden></div>
+        </div>
+
+        <div class="field-group">
+          <label for="edit-minutes" class="field-label">Minutes studied <span aria-hidden="true">*</span></label>
+          <input
+            type="text"
+            id="edit-minutes"
+            name="minutes"
+            inputmode="numeric"
+            required
+            aria-invalid="false"
+            data-error="edit-minutes-error"
+          >
+          <div id="edit-minutes-error" class="error-msg" hidden></div>
+        </div>
+
+        <fieldset class="field-group confidence-fieldset" id="edit-confidence-group" data-error="edit-confidence-error">
+          <legend class="field-label">Confidence (1–5) <span aria-hidden="true">*</span></legend>
+          <div class="confidence-pills">
+            <input type="radio" id="edit-conf-1" name="editConfidence" value="1" class="sr-only">
+            <label for="edit-conf-1" class="conf-pill">1</label>
+            <input type="radio" id="edit-conf-2" name="editConfidence" value="2" class="sr-only">
+            <label for="edit-conf-2" class="conf-pill">2</label>
+            <input type="radio" id="edit-conf-3" name="editConfidence" value="3" class="sr-only">
+            <label for="edit-conf-3" class="conf-pill">3</label>
+            <input type="radio" id="edit-conf-4" name="editConfidence" value="4" class="sr-only">
+            <label for="edit-conf-4" class="conf-pill">4</label>
+            <input type="radio" id="edit-conf-5" name="editConfidence" value="5" class="sr-only">
+            <label for="edit-conf-5" class="conf-pill">5</label>
+          </div>
+          <div id="edit-confidence-error" class="error-msg" hidden></div>
+        </fieldset>
+
+        <div class="field-group">
+          <label for="edit-topic" class="field-label">Topic (optional)</label>
+          <input
+            type="text"
+            id="edit-topic"
+            name="topic"
+            maxlength="100"
+            aria-invalid="false"
+            data-error="edit-topic-error"
+          >
+          <div id="edit-topic-error" class="error-msg" hidden></div>
+        </div>
+
+        <div class="dialog-actions">
+          <button type="button" id="edit-cancel-btn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save changes</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Confirmation Modal for Delete / Overwrite Demo / Clear All (F2 & F3) -->
+  <dialog id="confirm-dialog" closedby="any" aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-body">
+    <div class="dialog-panel dialog-panel-sm">
+      <h1 id="confirm-dialog-title" class="dialog-title">Confirm action</h1>
+      <p id="confirm-dialog-body" class="dialog-body"></p>
+      <form method="dialog" class="dialog-actions">
+        <button type="submit" value="cancel" class="btn btn-secondary" autofocus>Cancel</button>
+        <button type="submit" id="confirm-accept-btn" value="confirm" class="btn btn-danger">Confirm</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Centralized Polite Live Region -->
+  <div id="live-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
